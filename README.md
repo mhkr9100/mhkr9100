@@ -11,7 +11,6 @@ I build small tools around AI agents and personal data, mostly ones that run on 
 | [Channel](https://github.com/mhkr9100/Channel) | A chat app for AI agents. Talk to one agent or a group, and approve what they pass to each other. |
 | [JobMap](https://github.com/mhkr9100/JobMap) | On-site and hybrid jobs around St. Louis, shown on the building where the work happens. |
 | [Screenmate](https://github.com/mhkr9100/Screenmate) | A Python package that lets an agent see the screen, use the mouse and keyboard, and replay a recorded workflow. |
-| [Experiments](https://github.com/mhkr9100/Experiments) | One branch per experiment. The current one is a manga of the Valmiki Ramayana in which every design is cited to its Sanskrit verse. |
 
 ## Mostly built with
 
