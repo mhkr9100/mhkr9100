@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hemanth Kumar — one day, three shifts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--serif:"Instrument Serif",Georgia,serif;--sans:"Archivo",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;--pad:clamp(20px,5vw,72px);
+  --bg:#17121f;--fg:#f6dcc8;--hot:#ff5a3c;--dim:#9a8a86;--line:#3a3038;--panel:#1f1926}
+*{box-sizing:border-box}
+html{scroll-snap-type:y proximity}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.5;overflow-x:clip}
+h1,h2,h3,h4,p{margin:0;font-weight:400}
+a{color:inherit}
+em{font-family:var(--serif);font-style:italic;font-weight:400;text-transform:none;letter-spacing:0}
+.mono{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.dim{color:var(--dim)}
+.todo{display:none;font:500 10px var(--mono);letter-spacing:.08em;border:1px dashed var(--dim);color:var(--dim);padding:2px 7px;white-space:nowrap}
+button,.btn{font:500 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--fg);background:none;border:1px solid var(--line);padding:10px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button:hover,.btn:hover,button[aria-pressed=true],button[aria-selected=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.go{border-color:var(--hot);background:var(--hot);color:var(--bg)}
+:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
+
+/* ---------- the day ---------- */
+.hours div{height:100vh;scroll-snap-align:start}
+.day{position:fixed;inset:0;overflow:hidden}
+.top{position:absolute;top:18px;left:var(--pad);right:var(--pad);display:flex;justify-content:space-between;gap:14px;z-index:5}
+.top nav{display:flex;gap:18px;flex-wrap:wrap;background:var(--bg);padding:5px 10px;margin:-5px -10px}
+.top a{text-decoration:none;opacity:.55}.top a:hover,.top a.on{opacity:1}.top a.on::before{content:"● ";color:var(--hot)}
+.clock{position:absolute;left:var(--pad);top:clamp(56px,9vh,96px);z-index:4}
+.clock b{display:block;font-weight:800;font-stretch:62%;font-size:clamp(64px,13vh,150px);line-height:.82;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.clock span{color:var(--hot)}
+.scenes{position:absolute;left:var(--pad);bottom:clamp(40px,9vh,90px);width:min(47vw,640px);height:56vh;z-index:4}
+.scene{position:absolute;left:0;right:0;bottom:0;opacity:0;pointer-events:none;will-change:opacity,transform}
+.scene.on{pointer-events:auto}
+.scene h2{font-weight:800;font-stretch:62%;text-transform:uppercase;font-size:clamp(46px,7.4vw,124px);line-height:.84;letter-spacing:-.01em;margin:10px 0 16px}
+.scene h2 em{font-size:1.06em}
+.scene .q{font-family:var(--serif);font-size:clamp(40px,6vw,96px);line-height:.94;text-transform:none;font-weight:400;font-stretch:100%}
+.scene .q b{font-family:var(--sans);font-weight:800;font-stretch:62%;text-transform:uppercase;font-size:.8em}
+.scene .q i{color:var(--hot)}
+.scene p{font-size:clamp(17px,1.5vw,21px);max-width:30em}
+.scene .punch{font-family:var(--serif);font-style:italic;font-size:clamp(22px,2.3vw,34px);line-height:1.08;max-width:19em}
+.nums{display:flex;gap:26px;flex-wrap:wrap;margin:18px 0 4px}
+.nums b{display:block;font-weight:800;font-stretch:62%;font-size:clamp(34px,4.4vw,64px);line-height:.9;color:var(--hot)}
+.nums span{font-size:12.5px;color:var(--dim)}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.hint{position:absolute;left:var(--pad);bottom:16px;z-index:4}
+.hint i{display:inline-block;animation:nudge 1.4s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateY(5px)}}
+
+/* ---------- the dial ---------- */
+.dial{position:absolute;right:-24vh;top:50%;width:104vh;height:104vh;transform:translateY(-50%);z-index:2}
+.dial svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.dial .tick{stroke:var(--fg);stroke-width:1.5}.dial .tick.h{stroke-width:3}
+.dial text{fill:var(--fg);font:800 30px var(--sans);font-stretch:62%;text-anchor:middle;dominant-baseline:central}
+.dial text.now{fill:var(--hot)}
+.dial .arc{fill:none;stroke:var(--line);stroke-width:10}
+.dial .arc.on{stroke:var(--hot)}
+.dial .needle{stroke:var(--hot);stroke-width:4}
+.dial .lbl{font:500 15px var(--mono);letter-spacing:.2em;fill:var(--dim)}
+.disc{position:absolute;inset:19%;border-radius:50%;overflow:hidden;border:1.5px solid var(--fg)}
+.ht{position:absolute;inset:0;background:#fff;filter:contrast(40) url(#dots);opacity:0;display:none}
+.ht img{width:100%;height:100%;object-fit:cover;display:block;filter:grayscale(1) contrast(1.15) blur(1.4px)}
+.ht::after{content:"";position:absolute;inset:-60%;background:radial-gradient(circle,#000 0,#fff 72%);background-size:9px 9px;opacity:.5;transform:rotate(18deg)}
+.disc .cap{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);background:var(--bg);color:var(--fg);padding:3px 9px;white-space:nowrap;z-index:2}
+
+
+.viz{position:absolute;inset:0;opacity:0;display:none}
+.viz svg{width:100%;height:100%}
+.viz .s{stroke:var(--fg);fill:none;stroke-width:2.5}.viz .thin{stroke-width:1.2}.viz .thick{stroke-width:5}.viz .dash{stroke-dasharray:5 6}
+.viz .hs{stroke:var(--hot)}.viz .f{fill:var(--fg)}.viz .h{fill:var(--hot)}
+.viz .t{font:500 13px var(--mono);letter-spacing:.1em;fill:var(--fg)}.viz .t.hot{fill:var(--hot);font-size:17px}
+.viz .big{font:800 62px var(--sans);font-stretch:62%;fill:var(--hot)}
+.viz .n{opacity:0;transition:opacity .45s}.viz.on .n{opacity:1;transition-delay:calc(var(--i)*.22s + .35s)}
+.viz .tang{transition:opacity .9s}.viz.on .tang{opacity:.14}
+.viz .late,.viz .strike{opacity:0;transition:opacity .5s .5s}.viz.on .late,.viz.on .strike{opacity:1}
+.viz .va,.viz .vb{transition:transform 1.3s cubic-bezier(.3,.9,.2,1) .5s}.viz .va{transform:translateX(-30px)}.viz .vb{transform:translateX(30px)}.viz.on .va,.viz.on .vb{transform:none}
+.viz .early{transition:opacity .5s}.viz.on .early{opacity:0}
+.viz .src{transition:transform 1.1s cubic-bezier(.5,0,.8,.4),opacity .3s 1s;transition-delay:calc(var(--i)*.03s + .4s)}
+.viz.on .src{transform:translate(var(--dx),var(--dy));opacity:0}
+.viz .orbit{transform-origin:200px 200px;animation:spin 22s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.scene p+p{margin-top:10px}
+.scene h2{font-size:clamp(40px,5.6vw,96px)}
+.clock b{font-size:clamp(54px,10vh,116px)}
+.scenes{width:min(calc(100vw - 84vh - var(--pad)),700px);height:62vh}
+@media(max-width:1000px),(max-aspect-ratio:1/1){
+  .top{left:0;right:0;top:0;padding:12px var(--pad) 8px;background:var(--bg)}.top .me{display:none}.top nav{gap:6px 14px}
+  .clock{top:58px;display:flex;align-items:baseline;gap:14px}.clock b{font-size:44px}
+  .dial{right:auto;left:50%;top:112px;width:min(88vw,40vh);height:min(88vw,40vh);transform:translateX(-50%);opacity:1}
+  .dial text{font-size:38px}
+  .scenes{left:0;right:0;width:auto;bottom:0;height:auto;top:calc(112px + min(88vw,40vh) - 30px);background:linear-gradient(transparent,var(--bg) 46px)}
+  .scene{left:var(--pad);right:var(--pad);bottom:auto;top:46px}
+  .scene h2{font-size:clamp(32px,8.4vw,54px);margin:6px 0 10px}
+  .scene p{font-size:15.5px}.scene .punch{font-size:21px}
+  .acts{margin-top:12px}.hint{display:none}
+}
+.shots{display:flex;gap:8px;margin-top:16px}
+.shots div{flex:1;max-width:150px;aspect-ratio:16/9;border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;font:500 9.5px var(--mono);letter-spacing:.1em;color:var(--dim);text-transform:uppercase;border-top:5px dotted var(--dim);border-bottom:5px dotted var(--dim)}
+.shots img{width:100%;height:100%;object-fit:cover;display:block}
+.player{aspect-ratio:16/9;background:#000;display:grid;place-items:center;color:#aaa}
+.player iframe,.player video{width:100%;height:100%;border:0;display:block}
+/* ---------- case files (dialogs) ---------- */
+dialog{width:min(1280px,96vw);max-height:92vh;background:var(--bg);color:var(--fg);border:1.5px solid var(--fg);padding:0}
+dialog::backdrop{background:rgba(0,0,0,.62)}
+.dhead{position:sticky;top:0;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 20px;background:var(--bg);border-bottom:1px solid var(--line)}
+.dhead h3{font-family:var(--serif);font-size:clamp(26px,3.2vw,42px);line-height:1}
+.dbody{padding:20px}
+.dbody>p{color:var(--dim);max-width:46em;margin-bottom:18px}
+.tape{list-style:none;padding:0;margin:0;border-top:1px solid var(--line)}
+.tape li{padding:13px 0;border-bottom:1px solid var(--line);font-size:17px}
+/* ---------- lab (shared by both diagrams) ---------- */
+.lab{border:1px solid var(--line);background:var(--panel);transition:background .6s}
+.lab-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.rail{display:grid;grid-template-columns:repeat(5,1fr);border-bottom:1px solid var(--line)}
+.rail button{border:0;border-right:1px solid var(--line);text-align:left;padding:14px 16px;position:relative}
+.rail button:last-child{border-right:0}
+.rail button b{display:block;font:800 22px var(--sans);font-stretch:62%;letter-spacing:.02em;margin-bottom:2px}
+.rail button::after{content:"";position:absolute;left:0;bottom:-1px;height:2px;width:0;background:var(--hot)}
+.rail button[aria-selected=true]::after{width:100%;transition:width var(--dur,0s) linear}
+@media(max-width:700px){.rail button span{display:none}.rail button{padding:10px}}
+.stage{padding:clamp(20px,3vw,40px);min-height:470px;display:flex;flex-direction:column;gap:24px}
+.stage h4{font-family:var(--serif);font-size:clamp(28px,3.4vw,46px);line-height:1.02;max-width:20em}
+.stage .note{color:var(--dim);font-size:15px;max-width:52em}
+.fade>*{animation:up .7s both}
+.fade>*:nth-child(2){animation-delay:.12s}.fade>*:nth-child(3){animation-delay:.24s}.fade>*:nth-child(4){animation-delay:.36s}
+@keyframes up{from{opacity:0;transform:translateY(14px)}}
+.lab-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 18px;border-top:1px solid var(--line)}
+
+.quotes{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.q{border:1px solid var(--line);padding:14px 16px;transform:rotate(var(--r));animation:up .6s both;animation-delay:var(--d)}
+.q p{font-family:var(--serif);font-size:22px;line-height:1.15;margin-top:8px}
+.q.loud{border-color:var(--hot)}
+.sum{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;font-weight:800;font-stretch:62%;font-size:clamp(40px,7vw,96px);line-height:.9}
+.sum small{display:block;font:400 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-top:8px}
+.sum .x{position:relative;color:var(--dim)}
+.sum .x::after{content:"";position:absolute;left:-4%;right:-4%;top:42%;height:5px;background:var(--hot);transform:scaleX(0);transform-origin:left;animation:strike .6s 1s forwards}
+@keyframes strike{to{transform:scaleX(1)}}
+.sum .ok{color:var(--fg)}.sum .op{color:var(--dim);font-weight:400}
+.bars{position:relative;height:74px}
+.bars div{position:absolute;height:30px;border:1px solid var(--fg);display:flex;align-items:center;padding:0 10px;font:500 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;overflow:hidden}
+.bars .b1{left:0;width:70.7%;top:0}.bars .b2{left:66.2%;width:33.8%;top:38px;justify-content:flex-end;overflow:visible}
+.bars .ov{left:66.2%;width:4.5%;top:0;height:68px;background:var(--hot);border-color:var(--hot);opacity:.85;padding:0}
+.pills{display:flex;gap:10px;flex-wrap:wrap}
+.pill{border:1px solid var(--hot);color:var(--hot);padding:6px 12px;font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.pill.calm{border-color:var(--line);color:var(--fg)}
+.tables{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;position:relative;padding-top:54px}
+.tables .key{position:absolute;top:0;left:0;right:0;border:1px solid var(--fg);padding:9px 14px;text-align:center}
+.tbl{border:1px solid var(--line);position:relative}
+.tbl::before{content:"";position:absolute;left:50%;top:-17px;height:16px;border-left:1px solid var(--fg)}
+.tbl header{border-bottom:1px solid var(--line);padding:10px 14px;font-weight:700;font-stretch:75%;text-transform:uppercase;letter-spacing:.03em}
+.tbl p{padding:12px 14px;font-family:var(--serif);font-size:21px;line-height:1.15}
+.tbl footer{padding:0 14px 12px;color:var(--dim);font-size:13.5px}
+@media(max-width:700px){.tables{grid-template-columns:1fr}.tbl::before{display:none}}
+.reqs{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:0;border:1px solid var(--line)}
+.req{padding:16px 18px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 -1px -1px 0}
+.req b{display:block;font-weight:700;font-stretch:75%;font-size:19px;text-transform:uppercase;margin:6px 0 6px;line-height:1.05}
+.req p{font-size:14.5px;color:var(--dim)}
+.req .ac{margin-top:10px;font-size:13.5px;color:var(--fg);border-top:1px dashed var(--line);padding-top:8px}
+.outs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0;border-top:1px solid var(--line)}
+.out{padding:18px 18px 4px 0}
+.out b{display:block;font-weight:800;font-stretch:62%;font-size:clamp(44px,6vw,84px);line-height:.9}
+.out span{font-size:14.5px;color:var(--dim)}
+.reframe{display:grid;grid-template-columns:1fr auto 1fr;gap:20px;align-items:center}
+.reframe div{border:1px solid var(--line);padding:22px;font-family:var(--serif);font-size:clamp(24px,3vw,40px);line-height:1.05}
+.reframe div:last-child{border-color:var(--fg)}
+.reframe .x{position:relative}
+.reframe .x::after{content:"";position:absolute;left:8%;right:8%;top:50%;height:3px;background:var(--hot);transform:scaleX(0);transform-origin:left;animation:strike .6s .9s forwards}
+@media(max-width:700px){.reframe{grid-template-columns:1fr}}
+.cap{display:grid;grid-template-columns:minmax(0,1.4fr) auto minmax(0,1fr);gap:22px;align-items:center}
+.sq{display:flex;flex-wrap:wrap;gap:4px}
+.sq i{width:18px;height:18px;border:1px solid var(--dim)}
+.sq i.over{background:var(--hot);border-color:var(--hot)}
+.sq.big i{width:30px;height:30px;border-color:var(--fg);background:var(--fg)}
+@media(max-width:700px){.cap{grid-template-columns:1fr}}
+.vend{display:grid;gap:0;border:1px solid var(--line)}
+.vend div{display:grid;grid-template-columns:140px 1fr auto;gap:12px;padding:9px 14px;border-bottom:1px solid var(--line);font-size:14.5px;align-items:center}
+.vend div:last-child{border-bottom:0}
+.vend .flip{color:var(--hot)}
+.vend .flip span:last-child{border:1px solid var(--hot);padding:2px 8px}
+
+/* ---------- pipeline ---------- */
+.lane{padding:22px clamp(16px,3vw,34px);border-bottom:1px solid var(--line)}
+.lane>.mono{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.manual{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;counter-reset:m}
+.manual div{border:1px dashed var(--dim);padding:10px 12px 12px;font-size:14px;line-height:1.3;counter-increment:m;position:relative;transition:opacity .6s}
+.manual div::before{content:counter(m,decimal-leading-zero);display:block;font:500 10px var(--mono);letter-spacing:.1em;color:var(--dim);margin-bottom:4px}
+.manual div s{display:block;text-decoration:none;color:var(--hot);font:500 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;margin-top:7px}
+.manual.off div{opacity:.5}
+.pipe{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px 26px;align-items:stretch}
+.pipe.five{grid-template-columns:repeat(5,minmax(0,1fr))}
+.node{border:1px solid var(--line);padding:12px 12px 14px;position:relative;grid-row:1;transition:background .35s,color .35s,border-color .35s;min-height:118px}
+.node::after{content:"→";position:absolute;right:-21px;top:38%;color:var(--dim);font-size:16px}
+.node.last::after{display:none}
+.node .mono{display:block;color:var(--dim);margin-bottom:6px;transition:color .35s}
+.node b{display:block;font-weight:700;font-stretch:75%;font-size:18px;text-transform:uppercase;line-height:1.05;margin-bottom:5px}
+.node span{font-size:13px;line-height:1.3;display:block}
+.node.gate{border-style:double;border-width:3px}
+.node.live{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.node.live .mono{color:var(--bg)}
+.node.done{border-color:var(--fg)}
+.node.bad{background:var(--hot);border-color:var(--hot);color:#140a06}
+.node.bad .mono{color:#140a06}
+.side{grid-row:2;font:500 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;line-height:1.5;color:var(--dim);position:relative;transition:color .3s,border-color .3s}
+.exc{border:1px dashed var(--dim);padding:8px 10px;margin-top:8px}
+.exc::before{content:"";position:absolute;left:50%;top:-18px;height:17px;border-left:1px dashed var(--dim)}
+.loop{border:1.5px solid var(--dim);border-top:0;margin:0 18%;padding:12px 8px 8px;text-align:center;height:52px}
+.loop::before{content:"▲";position:absolute;left:-6.5px;top:-11px;font-size:11px}
+.side.live{color:var(--hot);border-color:var(--hot)}
+.side.live::before{border-color:var(--hot);color:var(--hot)}
+.yes{position:absolute;right:-25px;top:8px;font:500 9px var(--mono);letter-spacing:.06em;color:var(--dim);writing-mode:vertical-rl}
+@media(max-width:900px){
+  .pipe,.pipe.five{grid-template-columns:1fr;gap:22px}
+  .node,.side{grid-row:auto!important;grid-column:auto!important;min-height:0}
+  .node::after{content:"↓";right:auto;left:14px;top:auto;bottom:-21px}
+  .exc{margin:-10px 0 0 26px}.exc::before{display:none}
+  .loop{margin:-10px 0 0 26px;height:auto;border:1.5px solid var(--dim);padding:8px 10px;text-align:left}.loop::before{display:none}
+  .yes{display:none}
+}
+.ctl{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.ctl label{display:flex;gap:8px;align-items:center;cursor:pointer;font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.ctl input{accent-color:var(--hot);width:15px;height:15px}
+.log{font:400 13px/1.7 var(--mono);min-height:150px;color:var(--dim)}
+.log div{animation:up .4s both}
+.log div.w{color:var(--hot)}.log div.g{color:var(--fg)}
+.tally{display:flex;gap:26px;flex-wrap:wrap}
+.tally b{font:800 34px var(--sans);font-stretch:62%;display:block;line-height:1}
+
+
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="dots" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -.34 -.33 -.33 0 1" result="a"/><feFlood id="dotColor" flood-color="#f6dcc8"/><feComposite in2="a" operator="in"/></filter></svg>
+
+<div class="hours" id="hours"></div>
+
+<div class="day" id="day">
+  <div class="top mono">
+    <span class="me">Hemanth Kumar · St. Louis</span>
+    <nav aria-label="Résumé sections"><a href="#h2" data-from="2">Summary</a><a href="#h3" data-from="3">Strengths</a><a href="#h5" data-from="5">City program</a><a href="#h6" data-from="6">SignalDesk</a><a href="#h7" data-from="7">OdyZi</a><a href="#h9" data-from="9">Earlier</a><a href="#h10" data-from="10">Off the clock</a><a href="#h12" data-from="12">Contact</a></nav>
+  </div>
+  <div class="clock"><b id="time">05:00</b><span class="mono" id="shift">Off-time · before the bell</span></div>
+
+  <div class="dial" aria-hidden="true">
+    <svg viewBox="-500 -500 1000 1000"><g id="ring"></g><line class="needle" x1="-500" y1="0" x2="-418" y2="0"/></svg>
+    <div class="disc" id="disc"><span class="cap mono" id="cap"></span></div>
+  </div>
+
+  <div class="scenes" id="scenes">
+    <section class="scene" data-t="5" data-ph="portrait" data-cap="">
+      <span class="mono dim">Cold open</span>
+      <h2>Hemanth <em>Kumar</em></h2>
+      <p>I'm a business systems analyst. This is my résumé, told as one day: how I train, how I work, and how I switch off.</p>
+      <p class="dim">Scroll to run the clock.</p>
+    </section>
+    <section class="scene" data-t="6" data-ph="boxing" data-cap="">
+      <span class="mono dim">Off-time · before work</span>
+      <h2>Read first. Then <em>swing.</em></h2>
+      <p>The day starts in gloves. Boxing drilled one habit into me that I take to every project: don't throw at what you haven't read.</p>
+    </section>
+    <section class="scene" data-t="9" data-v="job">
+      <span class="mono dim">Summary</span>
+      <h2>I turn messy operations into systems that <em>work.</em></h2>
+      <p>Business Systems Analyst at MoveWorth, first employee. Four moves, in this order: listen, model, automate, prove. Spec first, and nothing ships untested.</p>
+    </section>
+    <section class="scene" data-t="10.5" data-v="parties">
+      <span class="mono dim">Strength 01 · requirements</span>
+      <h2>What they say. What they <em>need.</em></h2>
+      <p>Every stakeholder describes the same problem differently. I find the requirement underneath, model it, and write it so a system can be tested against it.</p>
+      <div class="acts"><button class="go" data-open="dReq">Open the case files</button></div>
+    </section>
+    <section class="scene" data-t="11.5" data-v="pipe">
+      <span class="mono dim">Strength 02 · AI enablement</span>
+      <h2>AI does the reps. People make the <em>call.</em></h2>
+      <p>AI takes the reading, matching, and drafting. A person reviews. Approved goes to sign-off. Not approved goes back a step.</p>
+      <div class="acts"><button class="go" data-open="dAi">Run the pipeline</button></div>
+    </section>
+    <section class="scene" data-t="12.5" data-v="venn">
+      <span class="mono dim">MoveWorth · city digital literacy program</span>
+      <h2>One program. One source of <em>truth.</em></h2>
+      <p>I owned the data systems and reporting for a city-funded digital literacy program: one record per person, AI-assisted reports, and a human sign-off before anything reached the city.</p>
+    </section>
+    <section class="scene" data-t="14" data-v="signal">
+      <span class="mono dim">MoveWorth · SignalDesk · founding product team</span>
+      <h2>A link manager walked in. A <em>workspace</em> walked out.</h2>
+      <p>I introduced the Teams plan, guest mode, and role-based sharing, built with our developer. Then I wrote the spec that lets AI agents in without letting them see what they shouldn't.</p>
+      <div class="acts"><button data-open="dSig">Read the full tape</button><a class="btn" href="https://app.signaldesk.us/">Visit ↗</a></div>
+    </section>
+    <section class="scene" data-t="15.5" data-v="odyzi">
+      <span class="mono dim">MoveWorth · OdyZi · pre-launch</span>
+      <h2>A city's calendar, straight from the <em>source.</em></h2>
+      <p>My rule: official organisers only, no aggregators, every duplicate removed. I directed AI agents to map 387 sources and 223 feeds. The first 38 sources produced 479 events in five days.</p>
+      <div class="acts"><button data-open="dOdy">Read the full tape</button><a class="btn" href="https://odyzi.app/feed">Visit ↗</a></div>
+    </section>
+    <section class="scene" data-t="16.5" data-v="crew">
+      <span class="mono dim">MoveWorth · AI operations</span>
+      <h2>I don't work alone. I run a <em>crew.</em></h2>
+      <p>A multi-agent AI workforce, each agent with a role brief and an attribution ID. They research, draft, and build. Approvals stay human-only, by rule.</p>
+    </section>
+    <section class="scene" data-t="17.5" data-v="crm">
+      <span class="mono dim">Earlier · Centelon · M.S. Information Systems, Saint Louis University</span>
+      <h2>Where the habit came <em>from.</em></h2>
+      <p>20+ CRM implementations for healthcare, finance, and education clients, and migrations of 50,000+ records. That is where I learned that requirements break long before code does.</p>
+    </section>
+    <section class="scene" data-t="19" data-ph="film" data-cap="Golden hour">
+      <span class="mono dim">Part-time · where work meets art</span>
+      <h2 class="q">AI creativity is <b>disciplined</b> <i><em>hallucination.</em></i></h2>
+      <p>The model imagines freely. The spec, the tests, and a human approval decide what ships.</p>
+    </section>
+    <section class="scene" data-t="22" data-ph="dance" data-cap="">
+      <span class="mono dim">Off-time · late</span>
+      <h2>Five, six, seven, <em>eight.</em></h2>
+      <p>The day ends the way it started, moving. Dancing, and any sport with a scoreboard. <span class="todo">your line</span></p>
+    </section>
+    <section class="scene" data-t="24" data-ph="portrait" data-cap="Final bell">
+      <span class="mono dim">Midnight</span>
+      <h2>That's the day. Want to see what I'd do with <em>yours?</em></h2>
+      <div class="acts"><a class="btn go" href="https://www.linkedin.com/in/hemanth-k-r-m-673b0b334">LinkedIn</a><a class="btn" href="https://github.com/mhkr9100">GitHub</a><a class="btn" href="#h0">Run the day again ↑</a></div>
+    </section>
+  </div>
+  <div class="hint mono dim" id="hint"><i>↓</i> Scroll to run the clock</div>
+</div>
+
+<dialog id="dReq"><div class="dhead"><h3>Understanding <em>requirements</em></h3><button data-close>Close ✕</button></div><div class="dbody">
+<p>What people ask for is rarely the requirement. Each case runs the same five moves.</p>
+<div class="lab" id="reqLab">
+      <div class="lab-top"><div class="tabs" id="caseTabs" role="tablist" aria-label="Case"></div><span class="mono dim" id="caseMeta"></span></div>
+      <div class="rail" id="rail" role="tablist" aria-label="Stage"></div>
+      <div class="stage" id="stage" aria-live="polite"></div>
+      <div class="lab-foot"><button id="prevS">← Back</button><span class="mono dim" id="stageCount"></span><button id="nextS">Next →</button></div>
+    </div>
+</div></dialog>
+
+<dialog id="dAi"><div class="dhead"><h3>AI <em>enablement</em></h3><button data-close>Close ✕</button></div><div class="dbody">
+<p>Nothing leaves without a human approval, and a rejected draft goes back a step instead of out the door.</p>
+<div class="lab" id="aiLab">
+      <div class="lab-top"><div class="tabs" id="pipeTabs" role="tablist" aria-label="Pipeline"></div><span class="mono dim" id="pipeMeta"></span></div>
+      <div class="lane" id="beforeLane"><div class="mono"><span>Before · by hand</span><span class="dim" id="beforeNote"></span></div><div class="manual" id="manual"></div></div>
+      <div class="lane"><div class="mono"><span>After · AI-assisted, human-approved</span><span class="dim">Double border = a person decides</span></div><div class="pipe" id="pipe"></div></div>
+      <div class="lane ctl">
+        <button id="runBtn">▶ Run the pipeline</button>
+        <label><input type="checkbox" id="optBad" checked> Bad record in the source</label>
+        <label><input type="checkbox" id="optRej" checked> Reviewer rejects the first draft</label>
+      </div>
+      <div class="lane" style="border-bottom:0;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px">
+        <div class="log" id="log" aria-live="polite"><div>Press run. Tick the boxes to see what happens when things go wrong.</div></div>
+        <div class="tally mono dim"><div><b id="tDraft">0</b>Drafts</div><div><b id="tExc">0</b>Exceptions</div><div><b id="tLoop">0</b>Sent back</div><div><b id="tOk">0</b>Human approvals</div></div>
+      </div>
+    </div>
+</div></dialog>
+
+<dialog id="dFilm"><div class="dhead"><h3 id="dFilmTitle">Short film</h3><button data-close>Close ✕</button></div><div class="dbody"><div class="player" id="player"></div></div></dialog>
+
+<dialog id="dSig"><div class="dhead"><h3>SignalDesk · <em>the tape</em></h3><button data-close>Close ✕</button></div><div class="dbody">
+<p>MoveWorth · founding product team · live at app.signaldesk.us</p>
+<ul class="tape"><li>Introduced the Teams plan, guest mode, and role-based public and private sharing, delivered with the developer.</li><li>Brought in MCP access for AI agents and own the specification: tool catalog, user-scoped security with row-level security as the boundary, and error conventions. The developer is building the server to spec.</li><li>Cut 18 product ideas down to a 10-item requirements document.</li><li>Turned a 12-screen onboarding review into prioritised fixes.</li><li>Defined activation events and validated the tracking in GA4, GTM, and PostHog.</li></ul>
+</div></dialog>
+
+<dialog id="dOdy"><div class="dhead"><h3>OdyZi · <em>the tape</em></h3><button data-close>Close ✕</button></div><div class="dbody">
+<p>MoveWorth · local event discovery · pre-launch</p>
+<ul class="tape"><li>Set the sourcing policy: official organiser sources only, public organisations first, full-catalog deduplication.</li><li>Directed AI agents to map and verify 387 official sources and 223 data feeds, and curated the source links personally.</li><li>Ingestion runs from 100+ sources on Supabase Edge Functions, built with AI-assisted development.</li><li>479 events in 5 days from the first 38 sources.</li><li>Proposed product features from user feedback, including a map view.</li></ul>
+</div></dialog>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---- placeholder photos; real photo: add data-src="photos/x.jpg" on the scene ---- */
+const fig={
+  portrait:'<ellipse cx="200" cy="170" rx="74" ry="90" fill="url(#f)"/><path d="M40 500c0-150 70-220 160-220s160 70 160 220z" fill="url(#f)"/>',
+  boxing:'<ellipse cx="200" cy="150" rx="58" ry="70" fill="url(#f)"/><path d="M70 500c0-150 60-230 130-230s130 80 130 230z" fill="url(#f)"/><circle cx="120" cy="235" r="56" fill="#1a1a1a"/><circle cx="285" cy="250" r="56" fill="#222"/>',
+  dance:'<ellipse cx="225" cy="110" rx="42" ry="50" fill="url(#f)"/><path d="M215 160c60 60 40 130 10 190l70 150h-60l-60-120-70 120h-60l90-170c-10-60 0-120 80-170z" fill="url(#f)"/><path d="M240 190l120-90 14 22-110 110zM200 200l-140 20 4 28 140-10z" fill="#2a2a2a"/>',
+  sport:'<circle cx="200" cy="250" r="150" fill="url(#f)"/><path d="M60 200c90 40 190 40 280 0M60 300c90-40 190-40 280 0M200 100v300" stroke="#ddd" stroke-width="10" fill="none"/>',
+  film:'<rect x="60" y="170" width="280" height="200" rx="14" fill="url(#f)"/><circle cx="130" cy="130" r="56" fill="#222"/><circle cx="260" cy="120" r="66" fill="#1a1a1a"/><path d="M340 230l90-50v180l-90-50z" fill="#333"/>',
+  ai:'<g fill="url(#f)"><circle cx="200" cy="250" r="64"/><circle cx="70" cy="120" r="34"/><circle cx="340" cy="130" r="40"/><circle cx="90" cy="400" r="42"/><circle cx="330" cy="390" r="30"/></g><path d="M200 250L70 120M200 250l140-120M200 250L90 400M200 250l130 140" stroke="#444" stroke-width="12"/>'
+};
+const ph=k=>'data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="b" cx=".3" cy=".2" r="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#9a9a9a"/></radialGradient><linearGradient id="f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#666"/><stop offset="1" stop-color="#0a0a0a"/></linearGradient></defs><rect width="400" height="500" fill="url(#b)"/>'+fig[k]+'</svg>');
+
+/* ---- the day ---- */
+const scenes=$$('.scene'), T=scenes.map(s=>+s.dataset.t), N=scenes.length;
+$('#hours').innerHTML=scenes.map((_,i)=>`<div id="h${i}"></div>`).join('');
+const C=(x,y)=>`<text class="t" x="${x}" y="${y}" text-anchor="middle">`;
+const VIZ={
+ job:()=>`<path class="s tang" d="M62 200c40-110 70 110 120 10s-70-90-10 50 90-150 170-60"/><line class="s late" x1="80" y1="200" x2="320" y2="200"/>`+['LISTEN','MODEL','AUTOMATE','PROVE'].map((w,i)=>`<g class="n" style="--i:${i}"><circle class="f" cx="${80+i*80}" cy="200" r="9"/>${C(80+i*80,i%2?170:240)}${w}</text></g>`).join(''),
+ parties:()=>[['CLIENT',-90],['PARTNER',-18],['OPERATIONS',54],['END USERS',126],['LEADERSHIP',198]].map(([w,a],i)=>{const r=a*Math.PI/180,x=200+118*Math.cos(r),y=200+118*Math.sin(r);return `<g class="n" style="--i:${i}"><line class="s thin" x1="${x}" y1="${y}" x2="${200+50*Math.cos(r)}" y2="${200+50*Math.sin(r)}"/><circle class="f" cx="${x}" cy="${y}" r="7"/>${C(x,y+(y<200?-14:24))}${w}</text></g>`}).join('')+`<circle class="s hs" cx="200" cy="200" r="46"/><text class="big" id="qnum" x="200" y="202" text-anchor="middle" dominant-baseline="central">?</text>`,
+ venn:()=>`<g class="va"><circle class="s" cx="140" cy="185" r="76"/>${C(112,190)}LIST A</text></g><g class="vb"><circle class="s" cx="260" cy="185" r="76"/>${C(288,190)}LIST B</text></g><g class="n" style="--i:3"><text class="t hot" x="200" y="190" text-anchor="middle">SAME</text></g><g class="n" style="--i:5">${C(200,318)}ONE PERSON · ONE RECORD</text></g>`,
+ pipe:()=>`<path class="s hs dash" d="M265 172Q232 96 200 172"/>${C(232,104)}NOT APPROVED</text>`+['SYNC','CHECK','DRAFT','REVIEW','SEND'].map((w,i)=>`<circle class="${i===3?'s hs thick':'s'}" cx="${70+i*65}" cy="190" r="13"/>${i<4?`<line class="s thin" x1="${85+i*65}" y1="190" x2="${120+i*65}" y2="190"/>`:''}${C(70+i*65,228)}${w}</text>`).join('')+`${C(200,290)}A PERSON DECIDES</text><circle class="h" r="8"><animateMotion dur="6s" repeatCount="indefinite" path="M70 190L265 190Q232 96 200 190L265 190L330 190"/></circle>`,
+ grads:()=>`${C(200,128)}ONE COHORT</text>`+Array.from({length:8},(_,i)=>`<rect class="s" x="${52+i*38}" y="168" width="30" height="30"/><rect class="f n" style="--i:${i}" x="${52+i*38}" y="168" width="30" height="30"/>`).join('')+`${C(200,228)}8 SESSIONS · CAPSTONE</text>${C(200,250)}CERTIFICATE + DEVICE</text><g class="n" style="--i:9">${C(200,300)}EVERY FIGURE TRACED TO SOURCE</text></g>`,
+ signal:()=>`<g class="early"><rect class="s" x="140" y="180" width="120" height="34" rx="17"/>${C(200,202)}ONE LINK</text></g>${C(200,98)}TEAM WORKSPACE</text>`+[0,1,2,3,4,5].map(i=>`<g class="n" style="--i:${i}"><rect class="s" x="${82+(i%3)*82}" y="${118+Math.floor(i/3)*62}" width="72" height="52"/><circle class="f" cx="${98+(i%3)*82}" cy="${134+Math.floor(i/3)*62}" r="6"/><line class="s thin" x1="${92+(i%3)*82}" y1="${154+Math.floor(i/3)*62}" x2="${142+(i%3)*82}" y2="${154+Math.floor(i/3)*62}"/></g>`).join('')+`<g class="n" style="--i:7"><line class="s hs thick" x1="120" y1="262" x2="280" y2="262"/>${C(200,282)}ROW-LEVEL SECURITY</text><line class="s dash" x1="200" y1="292" x2="200" y2="318"/><circle class="h" cx="200" cy="330" r="11"/>${C(200,362)}AI AGENT</text></g>`,
+ odyzi:()=>`${C(200,62)}387 SOURCES</text>`+Array.from({length:44},(_,i)=>{const x=95+(i*53)%210,y=78+(i*31)%74;return `<circle class="f src" style="--dx:${200-x}px;--dy:${196-y}px;--i:${i}" cx="${x}" cy="${y}" r="4"/>`}).join('')+`<path class="s" d="M120 165L185 205M280 165L215 205"/>`+[0,1,2,3].map(i=>`<g class="n" style="--i:${5+i}"><rect class="s" x="130" y="${222+i*24}" width="140" height="17"/><rect class="h" x="134" y="${226+i*24}" width="9" height="9"/></g>`).join('')+`<g class="n" style="--i:10">${C(200,340)}ONE CLEAN FEED</text></g>`,
+ crew:()=>`<g class="orbit">`+[0,1,2,3,4].map(i=>{const r=(i*72-90)*Math.PI/180;return `<circle class="f" cx="${200+122*Math.cos(r)}" cy="${200+122*Math.sin(r)}" r="10"/><line class="s thin dash" x1="${200+108*Math.cos(r)}" y1="${200+108*Math.sin(r)}" x2="${200+60*Math.cos(r)}" y2="${200+60*Math.sin(r)}"/>`}).join('')+`</g><circle class="s hs thick" cx="200" cy="200" r="52"/><circle class="s hs" cx="200" cy="200" r="44"/>${C(200,196)}HUMAN</text>${C(200,214)}APPROVAL</text>`,
+ crm:()=>`${C(200,76)}20+ CRM PROJECTS</text>`+Array.from({length:20},(_,i)=>`<rect class="s" x="${99+(i%5)*42}" y="${96+Math.floor(i/5)*42}" width="34" height="34"/><rect class="f n" style="--i:${i*.45}" x="${99+(i%5)*42}" y="${96+Math.floor(i/5)*42}" width="34" height="34"/>`).join('')+`<g class="n" style="--i:10">${C(200,296)}50,000+ RECORDS MIGRATED</text>${C(200,318)}HEALTHCARE · FINANCE · EDUCATION</text></g>`
+};
+const hts=scenes.map(s=>{const d=document.createElement('div');
+  if(s.dataset.v){d.className='viz';d.innerHTML=`<svg viewBox="0 0 400 400">${VIZ[s.dataset.v]()}</svg>`;}
+  else{d.className='ht';const im=new Image();im.alt='';im.src=s.dataset.src||ph(s.dataset.ph);d.appendChild(im);}
+  $('#disc').prepend(d);return d;});
+let qi=0;setInterval(()=>{const q=$('#qnum');if(q&&q.closest('.viz').classList.contains('on'))q.textContent=['?','??','???'][qi++%3];},900);
+
+/* sky: [hour, background, ink, accent] */
+const SKY=[[5,'#17121f','#f6dcc8','#ff5a3c'],[6,'#f4c29b','#2a1408','#c8200f'],[9,'#f2efe6','#0d1a3a','#1f4bff'],[15.5,'#eef1f6','#0d1a3a','#1f4bff'],[17.5,'#f1d9ae','#2a1a08','#d9480f'],[19,'#24130a','#f4d8a8','#ffab2e'],[20.5,'#120c07','#f4e0b9','#ffab2e'],[22,'#0c0a16','#e9e4f5','#b56bff'],[24,'#050507','#efe8d8','#ff5a3c']]
+  .map(r=>[r[0],...r.slice(1).map(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)))]);
+const mix=(a,b,k)=>a.map((v,i)=>Math.round(v+(b[i]-v)*k)), css=c=>`rgb(${c[0]},${c[1]},${c[2]})`;
+function sky(t){let i=0;while(i<SKY.length-2&&t>SKY[i+1][0])i++;const A=SKY[i],B=SKY[i+1],k=Math.min(1,Math.max(0,(t-A[0])/(B[0]-A[0])));return [1,2,3].map(j=>mix(A[j],B[j],k));}
+
+/* dial */
+const P=(r,h)=>{const a=(h*15-90)*Math.PI/180;return [r*Math.cos(a),r*Math.sin(a)];};
+const arc=(r,h1,h2)=>{const [x1,y1]=P(r,h1),[x2,y2]=P(r,h2);return `M${x1} ${y1}A${r} ${r} 0 ${(h2-h1)>12?1:0} 1 ${x2} ${y2}`;};
+let ring='';
+[['off',21.5,33,'OFF-TIME'],['full',9,18,'FULL-TIME'],['part',18,21.5,'PART-TIME']].forEach(([k,a,b])=>ring+=`<path class="arc" data-s="${k}" d="${arc(492,a+.12,b-.12)}"/>`);
+for(let m=0;m<96;m++){const h=m/4,[x1,y1]=P(470,h),[x2,y2]=P(m%4?456:438,h);ring+=`<line class="tick${m%4?'':' h'}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;}
+for(let h=0;h<24;h++){const [x,y]=P(400,h);ring+=`<text data-h="${h}" x="${x}" y="${y}">${String(h).padStart(2,'0')}</text>`;}
+$('#ring').innerHTML=ring;
+const labels=$$('#ring text'),arcs=$$('#ring .arc'),tops=$$('.top a[data-from]');
+const shiftOf=t=>{const h=((t%24)+24)%24;return h>=9&&h<18?'full':h>=18&&h<21.5?'part':'off';};
+const SH={full:'Full-time · main event',part:'Part-time · co-main',off:'Off-time · undercard'};
+
+function frame(){
+  const f=Math.min(N-1,Math.max(0,scrollY/(innerHeight||1))),i=Math.min(N-2,Math.floor(f)),t=T[i]+(T[i+1]-T[i])*(f-i);
+  const [bg,fg,hot]=sky(t),R=document.documentElement.style;
+  R.setProperty('--bg',css(bg));R.setProperty('--fg',css(fg));R.setProperty('--hot',css(hot));
+  R.setProperty('--dim',css(mix(fg,bg,.42)));R.setProperty('--line',css(mix(fg,bg,.8)));R.setProperty('--panel',css(mix(fg,bg,.94)));
+  $('#dotColor').setAttribute('flood-color',css(fg));
+  const hh=Math.floor(t)%24,mm=Math.floor((t%1)*60);$('#time').textContent=String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0');
+  const s=shiftOf(t);$('#shift').textContent=SH[s];arcs.forEach(a=>a.classList.toggle('on',a.dataset.s===s));
+  const rot=-90-t*15;$('#ring').setAttribute('transform',`rotate(${rot})`);
+  labels.forEach(l=>{l.setAttribute('transform',`rotate(${-rot} ${l.getAttribute('x')} ${l.getAttribute('y')})`);l.classList.toggle('now',+l.dataset.h===Math.round(t)%24);});
+  let best=0;
+  scenes.forEach((sc,k)=>{const d=f-k,o=Math.min(1,Math.max(0,1-(Math.abs(d)-.28)/.2));
+    sc.style.opacity=o;sc.style.transform=`translateY(${(-d*70).toFixed(1)}px)`;sc.classList.toggle('on',o>.6);
+    hts[k].style.display=o>0?'block':'none';hts[k].style.opacity=o;hts[k].classList.toggle('on',o>.6);if(Math.abs(d)<Math.abs(f-best))best=k;});
+  $('#cap').textContent=scenes[best].dataset.cap||'';$('#cap').style.display=scenes[best].dataset.cap?'':'none';tops.forEach(a=>a.classList.remove('on'));const cur=tops.filter(a=>+a.dataset.from<=best).pop();if(cur)cur.classList.add('on');
+  $('#hint').style.opacity=f<.25?1:0;
+}
+let raf=0;addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;frame();});},{passive:true});
+addEventListener('resize',frame);frame();
+$$('.top a,.acts a[href^="#h"]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();document.querySelector(a.getAttribute('href')).scrollIntoView({behavior:still?'auto':'smooth'});}));
+
+/* ---- short film: fill these in ----
+   url:   a YouTube or Vimeo link, or a video file such as "film/short.mp4"
+   shots: image paths such as "film/shot1.jpg" (leave empty strings for blank frames) */
+const FILM={title:'',line:'',url:'',shots:['','','']};
+if($('#watchBtn')){
+if(FILM.title)$('#filmTitle').textContent=FILM.title;
+if(FILM.line)$('#filmLine').textContent=FILM.line;
+$('#shots').innerHTML=FILM.shots.map((src,i)=>`<div>${src?`<img src="${src}" alt="Shot ${i+1}">`:`Shot 0${i+1}`}</div>`).join('');
+const embed=u=>{let m=u.match(/(?:youtu\.be\/|[?&]v=|youtube\.com\/shorts\/)([\w-]{6,})/);if(m)return 'https://www.youtube.com/embed/'+m[1]+'?autoplay=1';m=u.match(/vimeo\.com\/(\d+)/);if(m)return 'https://player.vimeo.com/video/'+m[1]+'?autoplay=1';return '';};
+if(FILM.url)$('#filmTab').href=FILM.url;else $('#filmTab').style.display='none';
+$('#watchBtn').onclick=()=>{const d=$('#dFilm'),pl=$('#player');$('#dFilmTitle').textContent=FILM.title||'Short film';
+  if(!FILM.url)pl.innerHTML='<span class="mono">Film link not added yet</span>';
+  else if(embed(FILM.url))pl.innerHTML=`<iframe src="${embed(FILM.url)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="Short film"></iframe>`;
+  else pl.innerHTML=`<video src="${FILM.url}" controls autoplay playsinline></video>`;
+  d.showModal();};
+}
+$('#dFilm').addEventListener('close',()=>$('#player').innerHTML='');
+
+/* case files */
+$$('[data-open]').forEach(b=>b.onclick=()=>{const d=$('#'+b.dataset.open);d.showModal();d.scrollTop=0;if(b.dataset.open==='dAi')setTimeout(()=>$('#runBtn').click(),500);});
+$$('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+$$('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.close();}));
+
+/* ================= strength 1: requirements lab ================= */
+const STAGES=['Elicit','Analyse','Model','Specify','Validate'];
+const q=(who,text,i,loud)=>`<div class="q${loud?' loud':''}" style="--r:${[-1.4,1,-.6,1.6,-1][i%5]}deg;--d:${i*.14}s"><span class="mono dim">${who}</span><p>“${text}”</p></div>`;
+const CASES=[
+ {name:'Program reporting',meta:'City-funded program · several parties',stages:[
+  `<h4>Several parties, several versions of one number</h4>
+   <div class="quotes">${q('Program officer','Which total is the right one?',0,1)}${q('Partner firm','Our roster does not match yours.',1)}${q('Site staff','People sign in at more than one site.',2)}${q('Instructors','Some learners are in two programs.',3)}${q('Leadership','The report is due. Which number do we send?',4,1)}</div>
+   <p class="note">Quotes are illustrative.</p>`,
+  `<h4>The count was wrong before anyone wrote a formula</h4>
+   <div class="reframe"><div class="x">Rows on a roster</div><span class="mono dim">is not</span><div>People in a program</div></div>
+   <div class="pills"><span class="pill">The same person on two lists</span><span class="pill">Records with missing details</span><span class="pill calm">Root cause: one flat roster answering three different questions</span></div>`,
+  `<h4>Three questions, so three tables</h4>
+   <div class="tables"><div class="key mono">Participant identity resolution · one person, one ID, across programs and sites</div>
+    <div class="tbl"><header>Monthly participation</header><p>Who showed up this month?</p><footer>Feeds the monthly performance report.</footer></div>
+    <div class="tbl"><header>Cohort completion</header><p>Who finished the cohort?</p><footer>Feeds completion and eligibility.</footer></div>
+    <div class="tbl"><header>Unique reach</header><p>How many distinct people?</p><footer>The figure that used to be double-counted.</footer></div></div>
+   <p class="note">The old sheet could not tell a person from an enrolment. The model separates the two.</p>`,
+  `<h4>Requirements a report can be tested against</h4>
+   <div class="reqs">
+    <div class="req"><span class="mono dim">REQ-01 · Data model</span><b>Identity resolution</b><p>One person resolves to one ID across every program and site.</p><p class="ac">Accept when every enrolment reconciles to a person.</p></div>
+    <div class="req"><span class="mono dim">REQ-02 · Governance</span><b>Source-of-truth rules</b><p>Every reported field names the system it comes from.</p></div>
+    <div class="req"><span class="mono dim">REQ-03 · Validation</span><b>Flags and conflict alerts</b><p>Registrations sync in with eligibility flags; conflicts raise an alert.</p><p class="ac">Tested against expected results before deploying.</p></div>
+    <div class="req"><span class="mono dim">REQ-04 · Exceptions</span><b>Escalate, don't absorb</b><p>Anything the checks can't settle goes to a named person, not into the total.</p></div>
+    <div class="req"><span class="mono dim">REQ-05 · Compliance</span><b>Disclose, don't estimate</b><p>Records with missing details are reported as missing.</p></div>
+    <div class="req"><span class="mono dim">REQ-06 · Sensitive data</span><b>Careful handling</b><p>Identity records are verified under strict handling rules.</p></div>
+   </div>`,
+  `<h4>The decision: reports that could be relied on</h4>
+   <div class="pills"><span class="pill calm">No double-counting</span><span class="pill calm">Every figure traced to its source</span><span class="pill calm">A human sign-off on every report</span></div>
+   <p class="note">Recurring performance and compliance reports now come from the model, with validation checks and exception escalation built in.</p>`]},
+ {name:'Email platform evaluation',meta:'Regional nonprofit · ~40K contacts · ongoing',stages:[
+  `<h4>The client asked a product question</h4>
+   <div class="quotes">${q('Client lead','Which email platform should we move to?',0,1)}${q('Communications','People need to leave one list without leaving all of them.',1)}${q('Team','Our current tool can\'t do that.',2,1)}${q('Vendor page','Yes, we support that.',3)}${q('The data','About 40K contacts and roughly 56 ways to segment them.',4)}</div>
+   <p class="note">Quotes are illustrative. Before answering, I wrote a 22-question elicitation set and a 6-item kickoff run-sheet.</p>`,
+  `<h4>Wrong question. The real one has two possible answers</h4>
+   <div class="reframe"><div class="x">Which platform should we buy?</div><span class="mono dim">becomes</span><div>Is this a configuration gap or a product gap?</div></div>
+   <div class="pills"><span class="pill">Finding: per-list unsubscribe already exists in the current platform</span><span class="pill calm">It is gated by configuration, not missing from the product</span></div>`,
+  `<h4>The constraint nobody mentioned</h4>
+   <div class="cap"><div><span class="mono dim">~56 segment options wanted</span><div class="sq" id="sq56" style="margin-top:10px"></div></div><span class="mono dim">roll up into</span><div><span class="mono dim">~20 parent categories</span><div class="sq big" id="sq20" style="margin-top:10px"></div></div></div>
+   <div class="pills"><span class="pill">50-list membership cap</span><span class="pill calm">Any migration has to respect this data-model limit, whichever platform wins</span></div>`,
+  `<h4>Seven platforms, checked against documents, not demos</h4>
+   <div class="vend">${[1,2,3,4,5,6,7].map(n=>n===4?`<div class="flip"><span class="mono">Platform 0${n}</span><span>Vendor claim did not match the vendor's own documentation</span><span class="mono">Verdict reversed</span></div>`:`<div><span class="mono dim">Platform 0${n}</span><span>Claims verified against official docs</span><span class="mono dim">Scored</span></div>`).join('')}</div>
+   <p class="note">Platform names are withheld while the engagement is live. Which row was reversed is illustrative; that one verdict was reversed is real.</p>`,
+  `<h4>Still in the ring</h4>
+   <div class="outs"><div class="out"><b>7</b><span>platforms under evaluation</span></div><div class="out"><b>22</b><span>elicitation questions</span></div><div class="out"><b>50</b><span>list cap found before it could break a migration</span></div><div class="out"><b>1</b><span>vendor verdict reversed</span></div></div>
+   <p class="note">Research phase. The engagement is recommend-only, and the recommendation has not shipped yet.</p>`]}
+];
+let ci=0,si=0,auto=null,touched=false;
+function drawCase(){
+  $('#caseTabs').innerHTML=CASES.map((c,i)=>`<button role="tab" aria-selected="${i===ci}" data-i="${i}">${c.name}</button>`).join('');
+  $('#caseMeta').textContent=CASES[ci].meta;
+  $('#rail').innerHTML=STAGES.map((s,i)=>`<button role="tab" aria-selected="${i===si}" data-i="${i}" style="--dur:${!touched&&auto&&i===si?'5.5s':'0s'}"><b>0${i+1}</b><span>${s}</span></button>`).join('');
+  const st=$('#stage');st.className='stage';void st.offsetWidth;st.className='stage fade';st.innerHTML=CASES[ci].stages[si];
+  $('#stageCount').textContent=`Stage ${si+1} of 5 · ${STAGES[si]}`;
+  const a=$('#sq56'),b=$('#sq20');
+  if(a){a.innerHTML=Array.from({length:56},(_,i)=>`<i class="${i>=50?'over':''}"></i>`).join('');b.innerHTML='<i></i>'.repeat(20);}
+}
+function go(c,s,user){if(user){touched=true;clearInterval(auto);}ci=c;si=(s+5)%5;drawCase();}
+$('#caseTabs').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i,0,true);};
+$('#rail').onclick=e=>{const b=e.target.closest('button');if(b)go(ci,+b.dataset.i,true);};
+$('#prevS').onclick=()=>go(ci,si-1,true);$('#nextS').onclick=()=>go(ci,si+1,true);
+drawCase();
+new IntersectionObserver((es,o)=>es.forEach(e=>{if(e.isIntersecting&&!touched&&!still){o.disconnect();auto=setInterval(()=>{if(si===4){clearInterval(auto);auto=null;drawCase();}else go(ci,si+1);},5500);drawCase();}}),{threshold:1}).observe($('#rail'));
+
+/* ================= strength 2: pipeline lab ================= */
+const PIPES=[
+ {name:'Recurring compliance report',meta:'AI-assisted reporting pipeline',
+  beforeNote:'Reconstructed from the problems the pipeline fixed',
+  manual:[['Export registrants from Eventbrite'],['Paste into the roster sheet','Copy-paste errors'],['Match names across sites by eye','Same person, two spellings'],['Count participants per program','Double-counted'],['Chase missing details','Gaps found late'],['Rebuild past months from chat and email','Slow to reconstruct'],['Write the report by hand'],['Someone questions a number','Start again']],
+  nodes:[['Sync','Eventbrite registrants flow into Google Sheets with eligibility flags.'],['Validate','Source-of-truth rules and conflict alerts run on every record.'],['Parse','AI reads the workbook into participation, completion, and reach.'],['Draft','AI generates the report document.'],['Human review','A person checks every figure against the source.'],['Sign-off','Approved report is submitted.']],
+  gate:4,back:3,check:1,
+  exc:'Exception → escalated to a named person, kept out of the total',
+  loop:'Not approved → back to draft with notes',
+  say:{bad:'Conflict alert: one person registered twice. Escalated, not counted.',fix:'Exception resolved by a person. Record merged to one ID.',rej:'Reviewer: unique reach does not match the source. NOT APPROVED.',redo:'Draft regenerated from the workbook with the reviewer\'s notes.',ok:'Reviewer: every figure traces to its source. APPROVED.',end:'Signed off and submitted.'}},
+ {name:'Content automation (n8n)',meta:'AI operations · human approval gate',
+  nodes:[['Research','AI gathers sources on the topic.'],['Select','AI shortlists what is worth covering.'],['Draft','AI writes the first version.'],['Human approval','A person reads it before anything is public.'],['Publish','Approved content is posted.']],
+  gate:3,back:2,check:1,
+  exc:'Weak source → dropped and flagged for a person',
+  loop:'Not approved → back to draft with notes',
+  say:{bad:'A source failed the selection check. Flagged for a person.',fix:'Source replaced. Shortlist confirmed.',rej:'Approver: tone is off and one claim has no source. NOT APPROVED.',redo:'Draft rewritten with the approver\'s notes.',ok:'Approver: good to go. APPROVED.',end:'Published.'}}
+];
+let pi=0,running=false,runId=0;
+function drawPipe(){
+  const P=PIPES[pi],n=P.nodes.length;
+  $('#pipeTabs').innerHTML=PIPES.map((p,i)=>`<button role="tab" aria-selected="${i===pi}" data-i="${i}">${p.name}</button>`).join('');
+  $('#pipeMeta').textContent=P.meta;
+  $('#beforeLane').style.display=P.manual?'':'none';
+  if(P.manual){$('#beforeNote').textContent=P.beforeNote;$('#manual').className='manual';$('#manual').innerHTML=P.manual.map(([t,pain])=>`<div>${t}${pain?`<s>✕ ${pain}</s>`:''}</div>`).join('');}
+  const pipe=$('#pipe');pipe.className='pipe'+(n===5?' five':'');
+  let h='';
+  P.nodes.forEach(([t,d],i)=>{
+    h+=`<div class="node${i===P.gate?' gate':''}${i===n-1?' last':''}" data-n="${i}" style="grid-column:${i+1}"><span class="mono">${String(i+1).padStart(2,'0')}${i===P.gate?' · decision':''}</span><b>${t}</b><span>${d}</span>${i===P.gate?'<i class="yes">APPROVED</i>':''}</div>`;
+    if(i===P.check)h+=`<div class="side exc" id="exc" style="grid-column:${i+1}">${P.exc}</div>`;
+    if(i===P.gate)h+=`<div class="side loop" id="loop" style="grid-column:${P.back+1} / ${P.gate+2}">${P.loop}</div>`;
+  });
+  pipe.innerHTML=h;
+  $('#log').innerHTML='<div>Press run. Tick the boxes to see what happens when things go wrong.</div>';
+  ['tDraft','tExc','tLoop','tOk'].forEach(id=>$('#'+id).textContent='0');
+}
+function say(t,c){const d=document.createElement('div');d.className=c||'';d.textContent='› '+t;const l=$('#log');l.appendChild(d);while(l.children.length>7)l.firstChild.remove();}
+const bump=id=>$('#'+id).textContent=+$('#'+id).textContent+1;
+async function run(){
+  const id=++runId,P=PIPES[pi],bad=$('#optBad').checked,rej=$('#optRej').checked,T=still?250:1050;
+  drawPipe();$('#log').innerHTML='';$('#manual').classList.add('off');
+  const N=i=>$(`.node[data-n="${i}"]`),alive=()=>id===runId;
+  const live=async i=>{$$('.node.live').forEach(x=>{x.classList.remove('live');x.classList.add('done');});N(i).classList.remove('bad','done');N(i).classList.add('live');await sleep(T);};
+  for(let i=0;i<P.nodes.length;i++){
+    if(!alive())return;
+    await live(i);if(!alive())return;
+    if(i===P.check&&bad){N(i).classList.add('bad');$('#exc').classList.add('live');bump('tExc');say(P.say.bad,'w');await sleep(T*1.5);if(!alive())return;N(i).classList.remove('bad');$('#exc').classList.remove('live');say(P.say.fix,'g');await sleep(T*.6);}
+    else if(i===P.back){bump('tDraft');say(P.nodes[i][1]);}
+    else if(i===P.gate){
+      if(rej){N(i).classList.add('bad');$('#loop').classList.add('live');bump('tLoop');say(P.say.rej,'w');await sleep(T*1.6);if(!alive())return;
+        N(i).classList.remove('bad','live');await live(P.back);if(!alive())return;bump('tDraft');say(P.say.redo);$('#loop').classList.remove('live');await live(i);if(!alive())return;}
+      bump('tOk');say(P.say.ok,'g');
+    }
+    else if(i===P.nodes.length-1)say(P.say.end,'g');
+    else say(P.nodes[i][1]);
+  }
+  await sleep(T);if(alive())$$('.node.live').forEach(x=>{x.classList.remove('live');x.classList.add('done');});
+}
+$('#pipeTabs').onclick=e=>{const b=e.target.closest('button');if(b){runId++;pi=+b.dataset.i;drawPipe();}};
+$('#runBtn').onclick=run;
+drawPipe();
+
+</script>
+</body>
+</html>

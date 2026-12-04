@@ -18,4 +18,4 @@ TypeScript, React, Next.js, Electron, Python, SQLite.
 
 ## Contact
 
-[LinkedIn](https://www.linkedin.com/in/hemanth-k-r-m-673b0b334/)
+[Portfolio](https://mhkr9100.github.io/mhkr9100/) · [LinkedIn](https://www.linkedin.com/in/hemanth-k-r-m-673b0b334/)
